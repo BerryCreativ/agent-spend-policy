@@ -1,0 +1,31 @@
+{
+  "network": "Arbitrum Sepolia",
+  "chainId": 421614,
+  "owner": "0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc",
+  "txs": {
+    "deployMockToken": "0x9a4a258ae64a2fa752ccf153c70e776696e731705ea5d28af4213864f30c3d25",
+    "deployPolicy": "0x3b01ef4b5fda0a2204f29f1741392b4eb1cda1830557c80646b3e9bef94720a4",
+    "fundAgentGas": "0xacf85fbc2e8742a8429ff45dbd6d1ed36c3934281b38761b02441c19be4fe643",
+    "mint": "0x3644301c92cc783fa9c03d3e88d979fdfea448eadaf0fd634de48a8664fe7fb6",
+    "approve": "0x91e02a921cb6a180cadcaaa7468e9e3f455eabda4f38d64cc9e10587f1c11f5e",
+    "fund": "0xf8e0a470319d5a03637aeeb735cf6fe9f99a7866041772b46c84c6515a25142a",
+    "setPolicy": "0x9300dba718281fd2cad5a426036dfab5c9eac2fee194d263f8e94bd250701547",
+    "setRecipient": "0xf2b5de5602cdd553cdcfbf3f083984822002094c36e44c251cb151214cf6a96e",
+    "payWithinCap": "0x5a6be8580cd28f53b076cf15d278dc3002289cda69b092a2def386a93e2757aa",
+    "payWithinCapStatus": "success",
+    "payOverCap": "0xbecf070f3be37932057eb7797c293b74ff499e1b21553429c5e195fee75dce58",
+    "payOverCapStatus": "reverted",
+    "pause": "0x248b8a15845fb1c695e5eb8f57dff480bbc11a02fc7e4bddb7d17b0fd779cb30",
+    "payWhilePaused": "0x07b223731d848b043600edff5b823a57787d6af920161cb4331ce01afab02d8f",
+    "payWhilePausedStatus": "reverted"
+  },
+  "token": "0x2f6B1374eF6e4Cd8Fa50011C242c7d3803045889",
+  "vault": "0x660B3609D15A81a06cf7ec4ee0524b681CF36394",
+  "agent": "0x6fD2AAE005144C0328547B66D74D259fe193a295",
+  "shop": "0x0000000000000000000000000000000000005409",
+  "explorers": {
+    "vault": "https://sepolia.arbiscan.io/address/0x660B3609D15A81a06cf7ec4ee0524b681CF36394",
+    "token": "https://sepolia.arbiscan.io/address/0x2f6B1374eF6e4Cd8Fa50011C242c7d3803045889",
+    "owner": "https://sepolia.arbiscan.io/address/0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc"
+  }
+}

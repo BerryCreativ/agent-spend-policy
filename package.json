@@ -1,0 +1,20 @@
+{
+  "name": "agent-spend-policy",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "On-chain spending limits for AI agents (Arbitrum Sepolia): per-tx cap, daily cap, recipient allowlist, pause and revoke. No keys in this repo.",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test solidity",
+    "test:gas": "hardhat test solidity --gas-stats",
+    "verify:onchain": "node scripts/verify-onchain.mjs"
+  },
+  "devDependencies": {
+    "hardhat": "^3.24.0"
+  },
+  "dependencies": {
+    "viem": "^2.58.8"
+  }
+}
