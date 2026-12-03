@@ -22,7 +22,7 @@ Scope: `contracts/AgentSpendPolicy.sol` (about 170 lines, no imports). Not audit
 | 10 | Owner lowers a cap below what was already spent | Payments are blocked until the window resets; the view `remainingToday` would underflow in that state and revert (documented in a test, low impact; planned fix: clamp to 0) | yes |
 
 ## Known limitations (not fixed yet)
-- **Window-edge burst**: fixed 24h windows allow up to 2x `dailyCap` across a boundary.
+- **Window-edge burst**: fixed 24h windows allow up to 2x `dailyCap` across a boundary (bound pinned by `test_windowEdgeBurstIsBoundedByTwiceDailyCap`).
 - **Non-contract token address**: `pay()` does not check that `token` has code. Owners must only configure real tokens.
 - **Owner compromise** is total loss; use a multisig and a timelock for anything real.
 - No expiry on policies, no per-recipient caps, no native-ETH support. Candidates for the event window.

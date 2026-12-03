@@ -81,6 +81,27 @@ contract AgentSpendPolicyEdgeTest {
         _eq(vault.remainingToday(AGENT, address(usd)), 70e6);
     }
 
+    function test_windowEdgeBurstIsBoundedByTwiceDailyCap() public {
+        // Characterizes the known fixed-window limitation (docs/THREAT_MODEL.md, "Window-edge burst"):
+        // an agent can spend close to 2x dailyCap within two seconds across a window boundary, but never more.
+        uint256 t0 = block.timestamp;
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 1e6, "open");      // opens the window at t0
+        vm.warp(t0 + 1 days - 1);
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "a");
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "b");
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 19e6, "c");        // window 1 now full (120e6)
+        vm.warp(t0 + 1 days);                                              // one second later: new window
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "d");
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "e");
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 20e6, "f");        // window 2 full (120e6)
+        uint256 burst = usd.balanceOf(SHOP) - 1e6;                         // spent within [t0+1d-1, t0+1d]
+        _eq(burst, 239e6);
+        require(usd.balanceOf(SHOP) <= 2 * 120e6, "burst above 2x dailyCap");
+        vm.prank(AGENT);
+        vm.expectRevert(AgentSpendPolicy.OverDailyCap.selector);
+        vault.pay(address(usd), SHOP, 1, "g");
+    }
+
     function test_remainingTodayTracksAndResets() public {
         _eq(vault.remainingToday(AGENT, address(usd)), 0 + 120e6);
         vm.prank(AGENT); vault.pay(address(usd), SHOP, 30e6, "a");

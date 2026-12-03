@@ -80,7 +80,7 @@ The in-memory agent used for the demo was `0x6fD2AAE005144C0328547B66D74D259fe19
 
 ```
 npm install
-npm test                 # 45 Solidity tests: unit, edge cases, fuzz (256 runs each), re-entrancy
+npm test                 # 46 Solidity tests: unit, edge cases, fuzz (256 runs each), re-entrancy
 npm run test:gas         # same tests with a gas table
 npm run build && npm run verify:onchain
 ```
@@ -89,7 +89,7 @@ npm run build && npm run verify:onchain
 
 To re-run the full demo on your own testnet account: `DEPLOYER_KEY_FILE=/path/to/raw-32-byte-testnet-key npm run build && node scripts/deploy-and-demo.mjs`. It refuses to send unless the RPC reports chain id 421614, reads the key from disk and never prints it, and writes `scripts/demo-results.new.json` (it does not overwrite the recorded results). Use a throwaway testnet key only.
 
-## Tests (45 passing)
+## Tests (46 passing)
 | File | Count | What it covers |
 |---|---|---|
 | `AgentSpendPolicy.t.sol` | 10 | core limits, pause, revoke, admin lock-out, two-step ownership |

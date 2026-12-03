@@ -2,7 +2,7 @@
 
 ## Done before the Buildathon event period (Dec 2, 2026)
 - `AgentSpendPolicy` and a test-only `MockToken`, deployed to Arbitrum Sepolia with a recorded on-chain demo (`scripts/demo-results.json`).
-- 45 Solidity tests (unit, edge, fuzz, re-entrancy), `docs/THREAT_MODEL.md`, a read-only on-chain verifier, README with architecture and gas notes.
+- 46 Solidity tests (unit, edge, fuzz, re-entrancy; the window-edge burst characterization test was added Dec 3, 2026), `docs/THREAT_MODEL.md`, a read-only on-chain verifier, README with architecture and gas notes.
 
 ## Planned inside the event window (Feb 8 to Feb 28, 2027)
 Each item lands as dated commits with tests first. This list is a plan, not a claim of work done.
