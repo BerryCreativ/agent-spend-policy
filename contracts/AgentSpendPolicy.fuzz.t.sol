@@ -106,6 +106,19 @@ contract AgentSpendPolicyFuzzTest {
         require(vault.remainingToday(AGENT, address(usd)) == type(uint128).max - cap, "bad remaining");
     }
 
+    /// remainingToday returns 0 (and does not revert) when the owner lowers dailyCap below spent.
+    function testFuzz_remainingTodayClampsWhenCapLowered(uint64 spend, uint64 newDailyRaw) public {
+        uint256 spentAmt = _bound(spend, 2, 100e6);
+        vm.prank(OWNER); vault.setPolicy(AGENT, address(usd), 100e6, 100e6);
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, spentAmt, "s");
+        uint256 newDaily = _bound(newDailyRaw, 1, spentAmt - 1);
+        vm.prank(OWNER); vault.setPolicy(AGENT, address(usd), uint128(newDaily), uint128(newDaily));
+        require(vault.remainingToday(AGENT, address(usd)) == 0, "should clamp to 0");
+        vm.prank(AGENT);
+        vm.expectRevert(AgentSpendPolicy.OverDailyCap.selector);
+        vault.pay(address(usd), SHOP, 1, "x");
+    }
+
     /// perTxCap > dailyCap is always rejected.
     function testFuzz_capOrder(uint128 perTx, uint128 daily) public {
         vm.assume(perTx > daily && daily > 0);

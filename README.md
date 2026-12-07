@@ -60,7 +60,7 @@ flowchart LR
 |---|---|---|
 | AgentSpendPolicy | `0x660B3609D15A81a06cf7ec4ee0524b681CF36394` | https://sepolia.arbiscan.io/address/0x660B3609D15A81a06cf7ec4ee0524b681CF36394 |
 | MockToken (test-only mUSD, 6 decimals) | `0x2f6B1374eF6e4Cd8Fa50011C242c7d3803045889` | https://sepolia.arbiscan.io/address/0x2f6B1374eF6e4Cd8Fa50011C242c7d3803045889 |
-| Owner (ETH-TESTNET-0001, testnet only) | `0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc` | https://sepolia.arbiscan.io/address/0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc |
+| Owner (testnet only) | `0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc` | https://sepolia.arbiscan.io/address/0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc |
 
 ### On-chain demo (Dec 2, 2026)
 Policy: per-tx cap 50 mUSD, daily cap 120 mUSD, shop `0x0000…5409` allowlisted. Verified on the public Arbitrum Sepolia RPC (`eth_getTransactionReceipt` and a `balanceOf` call). The shop received exactly 40 mUSD after the in-cap payment. Arbiscan links are below; the explorer itself is behind a bot check from this box, so status was confirmed on RPC.
@@ -80,21 +80,21 @@ The in-memory agent used for the demo was `0x6fD2AAE005144C0328547B66D74D259fe19
 
 ```
 npm install
-npm test                 # 46 Solidity tests: unit, edge cases, fuzz (256 runs each), re-entrancy
+npm test                 # 47 Solidity tests: unit, edge cases, fuzz (256 runs each), re-entrancy
 npm run test:gas         # same tests with a gas table
 npm run build && npm run verify:onchain
 ```
 
-`verify:onchain` is read-only (public RPC, no key, no wallet). It checks that the deployed bytecode matches this repo's compiled contracts, the on-chain policy and shop balance, and that each recorded transaction has the expected status (success or reverted). Override the RPC with `ARB_SEPOLIA_RPC`.
+`verify:onchain` is read-only (public RPC, no key, no wallet). It checks that the deployed bytecode matches the recorded Dec 2 baseline (current source may be ahead of that deployment), the on-chain policy and shop balance, and that each recorded transaction has the expected status (success or reverted). Override the RPC with `ARB_SEPOLIA_RPC`.
 
 To re-run the full demo on your own testnet account: `DEPLOYER_KEY_FILE=/path/to/raw-32-byte-testnet-key npm run build && node scripts/deploy-and-demo.mjs`. It refuses to send unless the RPC reports chain id 421614, reads the key from disk and never prints it, and writes `scripts/demo-results.new.json` (it does not overwrite the recorded results). Use a throwaway testnet key only.
 
-## Tests (46 passing)
+## Tests (47 passing)
 | File | Count | What it covers |
 |---|---|---|
 | `AgentSpendPolicy.t.sol` | 10 | core limits, pause, revoke, admin lock-out, two-step ownership |
-| `AgentSpendPolicy.edge.t.sol` | 27 | exact-cap boundaries, window reset 1 second early vs on time, per-agent and per-token isolation, allowlist add/remove, mid-window policy edits, zero inputs, `Paid` event fields, failed pay does not spend budget, tokens with no return value or returning `false`, **re-entrant token cannot exceed the daily cap**, ownership hand-over |
-| `AgentSpendPolicy.fuzz.t.sol` | 8 | property tests: per-tx cap is exact, total paid never exceeds the daily cap and `paid + remaining == dailyCap`, budget resets after 24h, non-allowlisted recipients and strangers always revert, only the owner can set policy, uint128-sized caps do not overflow |
+| `AgentSpendPolicy.edge.t.sol` | 28 | exact-cap boundaries, window reset 1 second early vs on time, per-agent and per-token isolation, allowlist add/remove, mid-window policy edits, zero inputs, `Paid` event fields, failed pay does not spend budget, tokens with no return value or returning `false`, **re-entrant token cannot exceed the daily cap**, ownership hand-over |
+| `AgentSpendPolicy.fuzz.t.sol` | 9 | property tests: per-tx cap is exact, total paid never exceeds the daily cap and `paid + remaining == dailyCap`, budget resets after 24h, non-allowlisted recipients and strangers always revert, only the owner can set policy, uint128-sized caps do not overflow, `remainingToday` returns 0 when a lowered cap is below spent |
 
 ## Gas
 From the Hardhat gas table (mock token, includes first-write storage costs; local EVM units, not Arbitrum fees): `pay` 56k to 94k, `setPolicy` 38k to 73k, `setRecipient` 32k to 49k, `setPaused` 30k to 47k, `fund` 45k to 63k, `withdraw` ~59k, contract deployment ~1.9M.
@@ -105,6 +105,7 @@ Measured on Arbitrum Sepolia (`gasUsed` in the receipts, includes Arbitrum's L1 
 - Small audit surface: no imports; handles ERC-20s that return no bool or return `false`.
 - State is written before the token transfer (checks-effects-interactions); a re-entrant token is tested.
 - **Fixed 24h windows**: a burst at a window edge can spend up to 2x `dailyCap` across the boundary. A rolling window is a candidate improvement.
+- If the owner lowers `dailyCap` below the amount already spent in the current window, `remainingToday` returns 0 (it does not revert) and further payments stay blocked until the window resets.
 - One policy per (agent, token). The owner key is the trust root: use a multisig for real funds.
 - `pay()` to a token address that is not a contract would not revert at the EVM level (empty return data). Only set policies for real token contracts. This is covered by a test that documents the behaviour.
 - The test VM starts at timestamp 1, before any 24h window, so tests warp to a realistic time first.
@@ -115,4 +116,5 @@ See `docs/THREAT_MODEL.md` for the full threat table.
 ## Status of this work
 - Contract, mock token and deploy/demo scripts: written and deployed on Dec 2, 2026, **before** the Arbitrum Open House São Paulo Buildathon event period (Feb 8 to Feb 28, 2027). This is disclosed in the submission.
 - Tests (fuzz, edge, re-entrancy), verifier, docs and threat model: added Dec 2, 2026.
+- `remainingToday` clamp (returns 0 when spent exceeds a lowered daily cap): Dec 7, 2026. The Arbitrum Sepolia demo is still the Dec 2 baseline deployment; this change is in source and tests. A redeploy is planned in the event window.
 - Work planned inside the event window is listed in `docs/ROADMAP.md`.

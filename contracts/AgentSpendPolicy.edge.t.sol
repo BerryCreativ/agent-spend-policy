@@ -216,12 +216,14 @@ contract AgentSpendPolicyEdgeTest {
         vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "a");
         vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "b");
         vm.prank(OWNER); vault.setPolicy(AGENT, address(usd), 10e6, 50e6); // spent 100 > cap 50
+        _eq(vault.remainingToday(AGENT, address(usd)), 0);
         vm.prank(AGENT);
         vm.expectRevert(AgentSpendPolicy.OverDailyCap.selector);
         vault.pay(address(usd), SHOP, 1, "c");
-        // Documented limitation: in this state the view reverts (checked-math underflow) instead of returning 0.
-        vm.expectRevert();
-        vault.remainingToday(AGENT, address(usd));
+        vm.warp(block.timestamp + 1 days);
+        _eq(vault.remainingToday(AGENT, address(usd)), 50e6);
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 10e6, "d");
+        _eq(vault.remainingToday(AGENT, address(usd)), 40e6);
     }
 
     function test_revokeThenRepolicyStartsFreshBudget() public {

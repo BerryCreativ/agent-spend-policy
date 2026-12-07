@@ -1,13 +1,14 @@
 /**
  * Read-only check of the Arbitrum Sepolia demo. No key, no transactions, no wallet.
  *   npx hardhat build && node scripts/verify-onchain.mjs
- * Confirms: chain id, deployed bytecode == this repo's compiled contract, policy state,
- * the shop's balance, and each recorded tx's status and gas used.
+ * Confirms: chain id, deployed bytecode == the recorded Dec 2 baseline runtime,
+ * policy state, the shop's balance, and each recorded tx's status and gas used.
+ * Current compiled source may differ from that baseline after later fixes.
  */
 import { readFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { createPublicClient, http } from "viem";
+import { createPublicClient, http, keccak256 } from "viem";
 import { arbitrumSepolia } from "viem/chains";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,8 +28,11 @@ check("RPC is Arbitrum Sepolia (421614)", (await client.getChainId()) === 421614
 
 const strip = (hex) => hex.toLowerCase().replace(/a264697066735822[0-9a-f]{68}64736f6c6343[0-9a-f]{6}0033$/, "");
 const onchain = await client.getCode({ address: demo.vault });
-check("deployed AgentSpendPolicy runtime == compiled runtime (metadata hash ignored)",
-  strip(onchain) === strip(art.deployedBytecode));
+check("deployed AgentSpendPolicy runtime matches the recorded Dec 2 baseline (metadata hash ignored)",
+  keccak256(strip(onchain)) === demo.vaultRuntimeBaselineKeccak.toLowerCase());
+if (keccak256(strip(art.deployedBytecode)) !== demo.vaultRuntimeBaselineKeccak.toLowerCase()) {
+  console.log("NOTE  compiled HEAD runtime differs from the Dec 2 baseline (expected after later source fixes). Demo checks use the recorded baseline.");
+}
 const tokenCode = await client.getCode({ address: demo.token });
 check("deployed MockToken runtime == compiled runtime", strip(tokenCode) === strip(tokenArt.deployedBytecode));
 
@@ -36,7 +40,7 @@ const [owner, paused] = await Promise.all([
   client.readContract({ address: demo.vault, abi: art.abi, functionName: "owner" }),
   client.readContract({ address: demo.vault, abi: art.abi, functionName: "paused" }),
 ]);
-check("owner is ETH-TESTNET-0001", owner.toLowerCase() === demo.owner.toLowerCase(), owner);
+check("owner matches the recorded demo owner", owner.toLowerCase() === demo.owner.toLowerCase(), owner);
 check("vault is paused (demo ended paused)", paused === true);
 
 const policy = await client.readContract({ address: demo.vault, abi: art.abi, functionName: "policies", args: [demo.agent, demo.token] });

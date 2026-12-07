@@ -148,6 +148,7 @@ contract AgentSpendPolicy {
         Policy memory p = policies[agent][token];
         if (!p.active || paused) return 0;
         if (block.timestamp >= uint256(p.windowStart) + 1 days) return p.dailyCap;
+        if (p.spent >= p.dailyCap) return 0;
         return p.dailyCap - p.spent;
     }
 

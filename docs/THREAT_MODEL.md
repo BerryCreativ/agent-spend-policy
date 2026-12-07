@@ -19,7 +19,7 @@ Scope: `contracts/AgentSpendPolicy.sol` (about 170 lines, no imports). Not audit
 | 7 | Integer overflow in accounting | Solidity 0.8 checked math; caps are `uint128`, sums are done in `uint256`; fuzzed at `uint128` max | yes (fuzz) |
 | 8 | Ownership taken by a mistaken transfer | Two-step `transferOwnership` / `acceptOwnership`; only the pending owner can accept | yes |
 | 9 | A failed payment still consumes budget | Revert undoes the budget write; tested | yes |
-| 10 | Owner lowers a cap below what was already spent | Payments are blocked until the window resets; the view `remainingToday` would underflow in that state and revert (documented in a test, low impact; planned fix: clamp to 0) | yes |
+| 10 | Owner lowers a cap below what was already spent | Payments are blocked until the window resets; the view `remainingToday` returns 0 in that state (does not revert) | yes |
 
 ## Known limitations (not fixed yet)
 - **Window-edge burst**: fixed 24h windows allow up to 2x `dailyCap` across a boundary (bound pinned by `test_windowEdgeBurstIsBoundedByTwiceDailyCap`).

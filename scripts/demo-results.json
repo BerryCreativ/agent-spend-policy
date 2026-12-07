@@ -27,5 +27,7 @@
     "vault": "https://sepolia.arbiscan.io/address/0x660B3609D15A81a06cf7ec4ee0524b681CF36394",
     "token": "https://sepolia.arbiscan.io/address/0x2f6B1374eF6e4Cd8Fa50011C242c7d3803045889",
     "owner": "https://sepolia.arbiscan.io/address/0x449D6713765ee3F87C1AC5ed73993b1c4E713dCc"
-  }
+  },
+  "vaultRuntimeBaselineKeccak": "0x49c5d8361741abd691948c1acbac2b54fd8d007b6a04eef02106014624451c43",
+  "vaultRuntimeBaselineDate": "2026-12-02"
 }
