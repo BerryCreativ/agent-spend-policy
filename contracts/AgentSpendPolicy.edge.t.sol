@@ -21,6 +21,12 @@ contract AgentSpendPolicyEdgeTest {
     address constant STRANGER = address(0xBAD);
 
     event Paid(address indexed agent, address indexed token, address indexed to, uint256 amount, bytes32 memo);
+    event PolicySet(address indexed agent, address indexed token, uint128 perTxCap, uint128 dailyCap);
+    event PolicyRevoked(address indexed agent, address indexed token);
+    event RecipientSet(address indexed agent, address indexed recipient, bool allowed);
+    event Paused(bool paused);
+    event Funded(address indexed token, address indexed from, uint256 amount);
+    event Withdrawn(address indexed token, address indexed to, uint256 amount);
 
     function setUp() public {
         vm.warp(1_800_000_000); // realistic chain time (the test VM starts at t=1, before any 24h window)
@@ -242,6 +248,50 @@ contract AgentSpendPolicyEdgeTest {
         emit Paid(AGENT, address(usd), SHOP, 7e6, "memo-7");
         vm.prank(AGENT);
         vault.pay(address(usd), SHOP, 7e6, "memo-7");
+    }
+
+    function test_ownerActionsEmitAuditEvents() public {
+        // Every owner action leaves an on-chain audit trail an indexer or dashboard can follow.
+        vm.startPrank(OWNER);
+        vm.expectEmit(true, true, false, true);
+        emit PolicySet(AGENT2, address(usd), 5e6, 9e6);
+        vault.setPolicy(AGENT2, address(usd), 5e6, 9e6);
+        vm.expectEmit(true, true, false, true);
+        emit RecipientSet(AGENT2, SHOP2, true);
+        vault.setRecipient(AGENT2, SHOP2, true);
+        vm.expectEmit(false, false, false, true);
+        emit Paused(true);
+        vault.setPaused(true);
+        vm.expectEmit(false, false, false, true);
+        emit Paused(false);
+        vault.setPaused(false);
+        vm.expectEmit(true, true, false, true);
+        emit Withdrawn(address(usd), OWNER, 3e6);
+        vault.withdraw(address(usd), OWNER, 3e6);
+        vm.expectEmit(true, true, false, true);
+        emit Funded(address(usd), OWNER, 3e6);
+        vault.fund(address(usd), 3e6);
+        vm.expectEmit(true, true, false, true);
+        emit PolicyRevoked(AGENT2, address(usd));
+        vault.revokePolicy(AGENT2, address(usd));
+        vm.stopPrank();
+    }
+
+    function test_raisingCapMidWindowKeepsWindowAndSpent() public {
+        // setPolicy changes limits only; it never resets the current window or what was spent in it,
+        // so an owner raising a cap cannot accidentally hand the agent a fresh full budget.
+        uint256 t0 = block.timestamp;
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "a");
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "b");
+        vm.warp(t0 + 12 hours);
+        vm.prank(OWNER); vault.setPolicy(AGENT, address(usd), 50e6, 150e6);
+        _eq(vault.remainingToday(AGENT, address(usd)), 50e6);
+        vm.prank(AGENT); vault.pay(address(usd), SHOP, 50e6, "c");
+        vm.prank(AGENT);
+        vm.expectRevert(AgentSpendPolicy.OverDailyCap.selector);
+        vault.pay(address(usd), SHOP, 1, "d");
+        vm.warp(t0 + 1 days); // window still anchored at t0, not at the setPolicy call
+        _eq(vault.remainingToday(AGENT, address(usd)), 150e6);
     }
 
     // ------------------------------------------------ owner powers and limits
