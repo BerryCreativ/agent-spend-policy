@@ -80,7 +80,7 @@ The in-memory agent used for the demo was `0x6fD2AAE005144C0328547B66D74D259fe19
 
 ```
 npm install
-npm test                 # 49 Solidity tests: unit, edge cases, fuzz (256 runs each), re-entrancy
+npm test                 # 50 Solidity tests: unit, edge cases, fuzz (256 runs each), re-entrancy
 npm run test:gas         # same tests with a gas table
 npm run build && npm run verify:onchain
 ```
@@ -89,12 +89,12 @@ npm run build && npm run verify:onchain
 
 To re-run the full demo on your own testnet account: `DEPLOYER_KEY_FILE=/path/to/raw-32-byte-testnet-key npm run build && node scripts/deploy-and-demo.mjs`. It refuses to send unless the RPC reports chain id 421614, reads the key from disk and never prints it, and writes `scripts/demo-results.new.json` (it does not overwrite the recorded results). Use a throwaway testnet key only.
 
-## Tests (49 passing)
+## Tests (50 passing)
 | File | Count | What it covers |
 |---|---|---|
 | `AgentSpendPolicy.t.sol` | 10 | core limits, pause, revoke, admin lock-out, two-step ownership |
 | `AgentSpendPolicy.edge.t.sol` | 30 | exact-cap boundaries, window reset 1 second early vs on time, per-agent and per-token isolation, allowlist add/remove, mid-window policy edits (raising a cap never resets the window or spent), zero inputs, `Paid` event fields and an audit event for every owner action, failed pay does not spend budget, tokens with no return value or returning `false`, **re-entrant token cannot exceed the daily cap**, ownership hand-over |
-| `AgentSpendPolicy.fuzz.t.sol` | 9 | property tests: per-tx cap is exact, total paid never exceeds the daily cap and `paid + remaining == dailyCap`, budget resets after 24h, non-allowlisted recipients and strangers always revert, only the owner can set policy, uint128-sized caps do not overflow, `remainingToday` returns 0 when a lowered cap is below spent |
+| `AgentSpendPolicy.fuzz.t.sol` | 10 | property tests: per-tx cap is exact, total paid never exceeds the daily cap and `paid + remaining == dailyCap`, budget resets after 24h, non-allowlisted recipients and strangers always revert, only the owner can set policy, uint128-sized caps do not overflow, `remainingToday` returns 0 when a lowered cap is below spent, token balances are conserved (vault = funded - paid - withdrawn) and a reverted pay never moves tokens or uses budget |
 
 ## Gas
 From the Hardhat gas table (mock token, includes first-write storage costs; local EVM units, not Arbitrum fees): `pay` 56k to 94k, `setPolicy` 38k to 73k, `setRecipient` 32k to 49k, `setPaused` 30k to 47k, `fund` 45k to 63k, `withdraw` ~59k, contract deployment ~1.9M.

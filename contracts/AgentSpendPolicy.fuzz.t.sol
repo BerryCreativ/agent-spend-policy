@@ -126,4 +126,35 @@ contract AgentSpendPolicyFuzzTest {
         vm.expectRevert(AgentSpendPolicy.CapOrder.selector);
         vault.setPolicy(AGENT, address(usd), perTx, daily);
     }
+
+    /// Accounting is conserved: across random pays (some reverting) and an owner withdraw,
+    /// vault balance == funded - paid - withdrawn, the recipient receives exactly what was paid,
+    /// and a reverted pay never moves tokens or consumes budget.
+    function testFuzz_balanceConservedAcrossPaysAndWithdraw(uint64 a, uint64 b, uint64 c, uint64 w) public {
+        uint128 perTx = 1_000e6;
+        uint128 daily = 1_500e6;
+        vm.prank(OWNER); vault.setPolicy(AGENT, address(usd), perTx, daily);
+        uint256 vaultStart = usd.balanceOf(address(vault));
+        uint256 shopStart = usd.balanceOf(SHOP);
+        uint256[3] memory amts = [uint256(a), uint256(b), uint256(c)];
+        uint256 paid;
+        for (uint256 i = 0; i < 3; i++) {
+            uint256 amt = _bound(amts[i], 1, uint256(perTx) * 2); // about half exceed perTx
+            uint256 remBefore = vault.remainingToday(AGENT, address(usd));
+            uint256 vaultBefore = usd.balanceOf(address(vault));
+            vm.prank(AGENT);
+            try vault.pay(address(usd), SHOP, amt, "c") {
+                paid += amt;
+                require(vault.remainingToday(AGENT, address(usd)) == remBefore - amt, "budget not debited");
+            } catch {
+                require(vault.remainingToday(AGENT, address(usd)) == remBefore, "reverted pay used budget");
+                require(usd.balanceOf(address(vault)) == vaultBefore, "reverted pay moved tokens");
+            }
+        }
+        uint256 withdrawn = _bound(w, 0, 1_000_000e6);
+        if (withdrawn > 0) { vm.prank(OWNER); vault.withdraw(address(usd), OWNER, withdrawn); }
+        require(paid <= daily, "paid exceeded daily cap");
+        require(usd.balanceOf(SHOP) - shopStart == paid, "recipient amount mismatch");
+        require(usd.balanceOf(address(vault)) == vaultStart - paid - withdrawn, "vault balance not conserved");
+    }
 }
